@@ -4,6 +4,7 @@ import { slugify, toSanityEvent } from '../src/platforms/fraktvred.ts'
 import { toEventbriteEvent, toTicketClass } from '../src/platforms/eventbrite.ts'
 import { submissionMail } from '../src/platforms/email.ts'
 import { keepItRollinPromoHtml } from '../src/platforms/keepItRollin.ts'
+import { zentraleSubeventDates, zentralePriceFields, pickVenue } from '../src/platforms/zentrale.ts'
 import { berlinToUtc, utcIsoSeconds } from '../src/time.ts'
 import type { Event } from '../src/platforms/types.ts'
 
@@ -133,4 +134,39 @@ test('every platform previews without touching the network', async () => {
   const stroeer = platforms.find((p) => p.id === 'stroeer')!
   assert.throws(() => stroeer.preview({ ...e, shortTitle: undefined, title: 'Berlin Bass Music Vibes' }), /16 characters/)
   assert.throws(() => stroeer.preview({ ...e, motifImagePath: undefined }), /text-free image/)
+})
+
+test('zentrale: subevent dates send both ISO-with-seconds and space formats (Berlin wall clock)', () => {
+  assert.deepEqual(zentraleSubeventDates(event), {
+    startIso: '2026-11-20T23:00:00',
+    startSpace: '2026-11-20 23:00',
+    endIso: '2026-11-21T06:00:00',
+    endSpace: '2026-11-21 06:00',
+  })
+})
+
+test('zentrale: price fields — single, range, and free', () => {
+  assert.deepEqual(zentralePriceFields({ ...event, price: '15', ticketUrl: 'https://tix/x' }), {
+    'radio-1': 'paid', pricing_type: 'paid', use_price_range: 'true', min_price: '15', max_price: '15',
+    ticket_url: 'https://tix/x', price_description: '',
+  })
+  const range = zentralePriceFields({ ...event, price: '12,50-20', ticketUrl: undefined })
+  assert.equal(range.min_price, '12.50')
+  assert.equal(range.max_price, '20')
+  assert.equal(range.pricing_type, 'paid')
+  const free = zentralePriceFields({ ...event, price: 'PWYC', ticketUrl: undefined })
+  assert.equal(free.pricing_type, 'free')
+  assert.equal(free.price_description, 'PWYC')
+})
+
+test('zentrale: venue match prefers exact title, then head of name, then first result', () => {
+  const choices = [
+    { value: 'a', display: { title: 'VOID Berlin' } },
+    { value: 'b', display: { title: 'VOID Club' } },
+    { value: 'c', display: { title: 'VOID Studio' } },
+  ]
+  assert.equal(pickVenue(choices, 'VOID Club')!.value, 'b') // exact title
+  assert.equal(pickVenue(choices, 'VOID Club + Hall')!.value, 'b') // head "VOID Club" matches by prefix
+  assert.equal(pickVenue(choices, 'Nonexistent')!.value, 'a') // no match → first result (human verifies)
+  assert.equal(pickVenue([], 'anything'), undefined)
 })

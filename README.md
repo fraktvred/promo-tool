@@ -24,6 +24,7 @@ errors such as Ströer's 16-character title limit. Uploaded images are kept betw
 | visitBerlin | Email with flyer to events@visitberlin.de (`VISITBERLIN_TO` overrides) | mail body unit-tested |
 | KeepItRollin | Playwright, public form | fill verified against live form (dry run) |
 | Ströer Kulturkalender Berlin | REST API of Ströer's service portal; needs the 16-char short title + a text-free image | mapping unit-tested |
+| Rausgegangen (ZENTRALE) | Replays zentrale.events' create-event wizard (no API); creates a **draft** up to the summary step (publish it in ZENTRALE). Matches the venue against ZENTRALE's list by name; needs a flyer | mapping unit-tested |
 
 ## Debugging browser platforms
 
